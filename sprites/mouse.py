@@ -8,7 +8,7 @@ from .base_sprite import BaseSprite
 from .text_outlined import TextOutlined
 
 
-class Mouse(BaseSprite):
+class Mouse(BaseSprite):  # FIXME: здоровый коллайдер!
     """Мышь."""
 
     def __init__(self, x: int, y: int, texture: arcade.Texture) -> None:
@@ -17,16 +17,11 @@ class Mouse(BaseSprite):
         self.motion_speed = 200
         self.rotation_speed = 300
         self.flee_distance = 200
-        self.hp = 100.0
-        self.tag_hp = TextOutlined(
-            str(self.hp),
+        self.tag = TextOutlined(
+            "",
             x,
             y,
         )
-
-    def __str__(self) -> str:
-        """Строковое представление."""
-        return f"Мышь в {self.center_x} {self.center_y}"
 
     def move(self, player_x: int, player_y: int) -> None:
         """Бегство или стояние на месте."""
@@ -52,9 +47,3 @@ class Mouse(BaseSprite):
         else:
             self.move_direction = 0
             self.turn_direction = 0
-
-    def update(self, delta_time: float) -> None:
-        """Подтягивает тег к центру мыши."""
-        super().update(delta_time)
-        self.tag_hp.x = self.center_x
-        self.tag_hp.y = self.center_y

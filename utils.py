@@ -2,8 +2,6 @@
 
 import pathlib
 
-import arcade
-
 
 def get_scale(
         width_required: float,

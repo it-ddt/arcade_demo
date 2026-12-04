@@ -1,10 +1,12 @@
 """Модуль представлений."""
 
+import math
 import random
 
 import arcade
 
 import config
+import utils
 from sprites import (
     BaseSprite,
     Mouse,
@@ -30,6 +32,17 @@ class GameView(BaseView):
         self.world_width = self.window.width * config.WORLD_WIDTH
         self.world_height = self.window.height * config.WORLD_HEIGHT
 
+        # ресайз фона
+        bg = self.bg_sprites[0]
+        bg.scale = utils.get_scale(
+            self.world_width,
+            self.world_height,
+            bg.texture.width,
+            bg.texture.height,
+        )
+        bg.center_x = self.world_width / 2
+        bg.center_y = self.world_height / 2
+
         self.sprites: arcade.SpriteList[BaseSprite] = arcade.SpriteList()
         self.mice: arcade.SpriteList[Mouse] = arcade.SpriteList()
         self.obstacles: arcade.SpriteList[Obstacle] = arcade.SpriteList()
@@ -40,7 +53,7 @@ class GameView(BaseView):
             self.textures["player"],
         )
         self.sprites.append(self.player)
-        self.tags.append(self.player.tag_hp)
+        self.tags.append(self.player.tag)
 
         self.mice_spawn_interval = 1  # сек
         self.mice_spawn_timer = self.mice_spawn_interval
@@ -98,15 +111,19 @@ class GameView(BaseView):
             tag.draw()
         self.obstacles.draw()
 
+        arcade.draw_sprite(self.player.collider)  # TODO: del on prod
+        for mouse in self.mice:  # TODO: del on prod
+            arcade.draw_sprite(mouse.collider)
+
         self.camera_hud.use()
         for text_object in self.text_objects:
             text_object.draw()
         for button in self.buttons:
             button.on_draw()
 
-
     def setup(self) -> None:
         """Возвращает игру в исходное состояние."""
+        self.tags.clear()
         self.sprites.clear()
         self.mice.clear()
 
@@ -114,6 +131,12 @@ class GameView(BaseView):
         self.player.center_y = self.world_height / 2
         self.player.angle = 0
         self.sprites.append(self.player)
+
+        self.player.collider.center_x = self.player.center_x
+        self.player.collider.center_y = self.player.center_y
+        self.player.collider.angle = self.player.angle
+
+        self.tags.append(self.player.tag)
 
         self.mice_caught_counter = 0
         self.score.text = str(self.mice_caught_counter)
@@ -154,7 +177,10 @@ class GameView(BaseView):
             self.mice_spawn_timer = 0
         for mouse in self.mice:
             mouse.move(self.player.center_x, self.player.center_y)
+
         self.sprites.update(delta_time)
+        self.rotate_sprites()
+        self.move_sprites()
 
         mice_caught: list[Mouse] = arcade.check_for_collision_with_list(
             self.player,
@@ -162,12 +188,59 @@ class GameView(BaseView):
         )
         for mouse in mice_caught:
             self.window.sound_manager.play_sound("catch")
-            self.tags.remove(mouse.tag_hp)
+            self.tags.remove(mouse.tag)
             mouse.remove_from_sprite_lists()
             self.mice_caught_counter += 1
             self.score.text = str(self.mice_caught_counter)
 
         self.update_camera()
+
+    def move_sprites(self) -> None:
+        """Двигает активные спрайты."""
+        active_sprites: list[Player, Mouse] = [self.player, *self.mice]
+        for sprite in active_sprites:
+            if not sprite.d_x and not sprite.d_y:
+                continue
+
+            distance_to_go = math.hypot(sprite.d_x, sprite.d_y)
+            steps = math.ceil(math.log2(max(distance_to_go, 2)))
+            step_x = sprite.d_x / steps
+            step_y = sprite.d_y / steps
+
+            for _ in range(steps):
+                old_x = sprite.center_x
+                old_y = sprite.center_y
+
+                sprite.center_x += step_x
+                sprite.center_y += step_y
+                sprite.collider.center_x = sprite.center_x
+                sprite.collider.center_y = sprite.center_y
+
+                if sprite.collider.collides_with_list(self.obstacles):
+                    sprite.center_x = old_x
+                    sprite.center_y = old_y
+                    sprite.collider.center_x = old_x
+                    sprite.collider.center_y = old_y
+                    break
+
+    def rotate_sprites(self) -> None:
+        """Поворачивает активные спрайты."""
+        active_sprites: list[Player, Mouse] = [self.player, *self.mice]
+        for sprite in active_sprites:
+            if not sprite.d_angle:
+                continue
+
+            total_steps = abs(math.ceil(sprite.d_angle))
+            angle = sprite.d_angle / total_steps
+
+            for _ in range(total_steps):
+                old_angle = sprite.angle
+                sprite.angle += angle
+                sprite.collider.angle += angle
+                if sprite.collider.collides_with_list(self.obstacles):
+                    sprite.angle = old_angle
+                    sprite.collider.angle = sprite.angle
+                    break
 
     def update_camera(self) -> None:
         """"""
@@ -205,4 +278,4 @@ class GameView(BaseView):
         mouse.scale = 0.1  # TODO: считать размер от размера окна
         self.sprites.append(mouse)
         self.mice.append(mouse)
-        self.tags.append(mouse.tag_hp)
+        self.tags.append(mouse.tag)

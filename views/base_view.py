@@ -25,7 +25,7 @@ class BaseView(arcade.View, ABC):
         super().__init__()
         self.textures = self.window.assets_manager.textures
         self.fonts = self.window.assets_manager.fonts
-        self.bg_sprites = arcade.SpriteList()
+        self.bg_sprites: arcade.SpriteList[arcade.Sprite] = arcade.SpriteList()
         self.sprites: arcade.SpriteList[BaseSprite] = arcade.SpriteList()
         self.buttons: arcade.SpriteList[Button] = arcade.SpriteList()
         self.text_objects: list[arcade.Text] = []
