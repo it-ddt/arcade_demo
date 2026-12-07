@@ -8,12 +8,14 @@ from .base_sprite import BaseSprite
 from .text_outlined import TextOutlined
 
 
-class Mouse(BaseSprite):  # FIXME: здоровый коллайдер!
+class Mouse(BaseSprite):
     """Мышь."""
 
-    def __init__(self, x: int, y: int, texture: arcade.Texture) -> None:
+    def __init__(
+            self, x: int, y: int, texture: arcade.Texture, scale: float = 1.0,
+    ) -> None:
         """Создает мышь с центром в x y с текстурой texture."""
-        super().__init__(x, y, texture)
+        super().__init__(x, y, texture, scale)
         self.motion_speed = 200
         self.rotation_speed = 300
         self.flee_distance = 200
@@ -22,6 +24,8 @@ class Mouse(BaseSprite):  # FIXME: здоровый коллайдер!
             x,
             y,
         )
+        self.pivot_offset_x = -20
+        self.pivot_offset_y = -20
 
     def move(self, player_x: int, player_y: int) -> None:
         """Бегство или стояние на месте."""

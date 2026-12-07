@@ -24,3 +24,5 @@ class Player(BaseSprite):
             x,
             y,
         )
+        self.pivot_offset_x = 50
+        self.pivot_offset_y = 50

@@ -46,6 +46,9 @@ class GameView(BaseView):
         self.sprites: arcade.SpriteList[BaseSprite] = arcade.SpriteList()
         self.mice: arcade.SpriteList[Mouse] = arcade.SpriteList()
         self.obstacles: arcade.SpriteList[Obstacle] = arcade.SpriteList()
+        self.debug_sprites: arcade.SpriteList[
+            arcade.SpriteSolidColor | arcade.SpriteCircle
+        ] = arcade.SpriteList()
 
         self.player = Player(
             0,
@@ -54,6 +57,8 @@ class GameView(BaseView):
         )
         self.sprites.append(self.player)
         self.tags.append(self.player.tag)
+        self.debug_sprites.append(self.player.collider)
+        self.debug_sprites.append(self.player.pivot_marker)
 
         self.mice_spawn_interval = 1  # сек
         self.mice_spawn_timer = self.mice_spawn_interval
@@ -69,6 +74,8 @@ class GameView(BaseView):
         self.text_objects.append(self.score)
 
         self.make_world_bounds()
+
+        self.is_debug = False
 
     def make_world_bounds(self) -> None:
         """Создает 4 стены вокруг мира."""
@@ -111,9 +118,8 @@ class GameView(BaseView):
             tag.draw()
         self.obstacles.draw()
 
-        arcade.draw_sprite(self.player.collider)  # TODO: del on prod
-        for mouse in self.mice:  # TODO: del on prod
-            arcade.draw_sprite(mouse.collider)
+        if self.is_debug:
+            self.debug_sprites.draw()
 
         self.camera_hud.use()
         for text_object in self.text_objects:
@@ -126,11 +132,15 @@ class GameView(BaseView):
         self.tags.clear()
         self.sprites.clear()
         self.mice.clear()
+        self.debug_sprites.clear()
 
         self.player.center_x = self.world_width / 2
         self.player.center_y = self.world_height / 2
         self.player.angle = 0
         self.sprites.append(self.player)
+        self.player.sync_pivot()
+        self.debug_sprites.append(self.player.collider)
+        self.debug_sprites.append(self.player.pivot_marker)
 
         self.player.collider.center_x = self.player.center_x
         self.player.collider.center_y = self.player.center_y
@@ -156,6 +166,9 @@ class GameView(BaseView):
             self.player.move_direction = 1
         if symbol == arcade.key.S:
             self.player.move_direction = -1
+
+        if symbol == arcade.key.SPACE:
+            self.is_debug = not self.is_debug
 
     def on_key_release(self, symbol: int, _: int) -> None:
         """Система ввода: отпускание клавиш."""
@@ -215,12 +228,14 @@ class GameView(BaseView):
                 sprite.center_y += step_y
                 sprite.collider.center_x = sprite.center_x
                 sprite.collider.center_y = sprite.center_y
+                sprite.sync_pivot()
 
                 if sprite.collider.collides_with_list(self.obstacles):
                     sprite.center_x = old_x
                     sprite.center_y = old_y
                     sprite.collider.center_x = old_x
                     sprite.collider.center_y = old_y
+                    sprite.sync_pivot()
                     break
 
     def rotate_sprites(self) -> None:
@@ -274,8 +289,9 @@ class GameView(BaseView):
             int(self.window.height * 0.9),
         )
         texture = self.textures["mouse"]
-        mouse = Mouse(x, y, texture)
-        mouse.scale = 0.1  # TODO: считать размер от размера окна
+        mouse = Mouse(x, y, texture, 0.1)
         self.sprites.append(mouse)
         self.mice.append(mouse)
         self.tags.append(mouse.tag)
+        self.debug_sprites.append(mouse.collider)
+        self.debug_sprites.append(mouse.pivot_marker)
