@@ -15,6 +15,8 @@ class Mouse(BaseSprite):
             self, x: int, y: int, texture: arcade.Texture, scale: float = 1.0,
     ) -> None:
         """Создает мышь с центром в x y с текстурой texture."""
+        self.pivot_offset_x = -20
+        self.pivot_offset_y = -20
         super().__init__(x, y, texture, scale)
         self.motion_speed = 200
         self.rotation_speed = 300
@@ -24,8 +26,6 @@ class Mouse(BaseSprite):
             x,
             y,
         )
-        self.pivot_offset_x = -20
-        self.pivot_offset_y = -20
 
     def move(self, player_x: int, player_y: int) -> None:
         """Бегство или стояние на месте."""

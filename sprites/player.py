@@ -14,6 +14,8 @@ class Player(BaseSprite):
 
         Задает текстуру, координаты, скорость и направления движения.
         """
+        self.pivot_offset_x = 50
+        self.pivot_offset_y = 50
         super().__init__(x, y, texture)
         self.motion_speed = 300
         self.rotation_speed = 100
@@ -24,5 +26,3 @@ class Player(BaseSprite):
             x,
             y,
         )
-        self.pivot_offset_x = 50
-        self.pivot_offset_y = 50
