@@ -1,44 +1,39 @@
 """Модуль приложения."""
 
 import arcade
-import pyglet
 
-import config
 from views import GameView, LoadView, MenuView
 
-from .assets_manger import AssetsManager
+from .assets_manager import AssetsManager
 from .sound_manager import SoundManager
+from .window import Window
 
 
-class App(arcade.Window):
-    """Окно: менеджер представлений."""
+class App:
+    """Приложение."""
 
     def __init__(self) -> None:
-        """Конструктор класса.
+        """Создает приложение.
 
-        Создает и показывает представление геймплея;
-        Запускает главный цикл движка.
+        Системы:
+            окно
+            менеджер звуков
+            менеджер игровых ресурсов
         """
-        # убирает рваные края у текстовых объектов
-        pyglet.options.dpi_scaling = "real"
-
-        # выбирает второй экран
-        display = pyglet.display.get_display()
-        screens = display.get_screens()
-        screen = screens[0]
-
-        super().__init__(
-            fullscreen=True,
-            update_rate=1 / config.FPS,
-            draw_rate=1 / config.FPS,
-            screen=screen,
-        )
-
+        self.window = Window()
         self.assets_manager = AssetsManager()
         self.sound_manager = SoundManager()
 
         self.loader = self.assets_manager.load_assets()
-        self.views = {"load": LoadView()}
+        self.views = {
+            "load": LoadView(
+                self.window,
+                self.assets_manager,
+                self.sound_manager,
+                self.loader,
+                self.on_setup,
+            ),
+        }
         self.switch_view("load")
 
         self.is_continue_game_button_visible = False
@@ -51,12 +46,12 @@ class App(arcade.Window):
         if not view:
             error_message = f"Представление {view_name} не найдено."
             raise RuntimeError(error_message)
-        self.show_view(view)
+        self.window.show_view(view)
 
     def make_views(self) -> None:
         """Создает остальные представления."""
         views = {
-            "menu": MenuView(),
+            "menu": MenuView(),  # FIXME: пробросить системы!
             "game": GameView(),
         }
         self.views.update(views)
