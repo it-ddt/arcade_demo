@@ -137,7 +137,7 @@ class GameView(BaseView):
         self.bg_sprites.draw()
         self.sprites.draw()
         for tag in self.tags:
-            # tag.draw()
+            # tag.draw()  # FIXME: просадка FPS!
             pass
         self.obstacles.draw()
 

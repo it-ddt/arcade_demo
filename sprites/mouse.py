@@ -15,9 +15,14 @@ class Mouse(BaseSprite):
             self, x: int, y: int, texture: arcade.Texture, scale: float = 1.0,
     ) -> None:
         """Создает мышь с центром в x y с текстурой texture."""
-        self.pivot_offset_x = -20
-        self.pivot_offset_y = -20
-        super().__init__(x, y, texture, scale)
+        super().__init__(
+            x,
+            y,
+            texture,
+            scale,
+            pivot_offset_x = -10,
+            pivot_offset_y = 7,
+        )
         self.motion_speed = 200
         self.rotation_speed = 300
         self.flee_distance = 200

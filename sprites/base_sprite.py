@@ -17,7 +17,13 @@ class BaseSprite(arcade.Sprite, ABC):
 
     @abstractmethod
     def __init__(
-        self, x: int, y: int, texture: arcade.Texture, scale: float = 1.0,
+        self,
+        x: int,
+        y: int,
+        texture: arcade.Texture,
+        scale: float = 1.0,
+        pivot_offset_x: int = 0,
+        pivot_offset_y: int = 0,
     ) -> None:
         """Создает базовый спрайт с центром в x y и текстурой texture."""
         super().__init__(texture, scale)
@@ -35,6 +41,9 @@ class BaseSprite(arcade.Sprite, ABC):
             center_x=0,
             center_y=0,
         )
+
+        self.pivot_offset_x = pivot_offset_x
+        self.pivot_offset_y = pivot_offset_y
 
         self.center_x = x
         self.center_y = y
