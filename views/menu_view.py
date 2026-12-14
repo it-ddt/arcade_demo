@@ -8,10 +8,9 @@ from typing import TYPE_CHECKING
 import arcade
 
 if TYPE_CHECKING:
-    from main import App
+    from core import AssetsManager, SoundManager, Window
 
 import config
-import utils
 from sprites import Button, TextOutlined
 
 from .base_view import BaseView
@@ -20,15 +19,22 @@ from .base_view import BaseView
 class MenuView(BaseView):
     """Меню."""
 
-    window: App
-
-
-    def __init__(self) -> None:
+    def __init__(
+            self,
+            window: Window,
+            assets_manager: AssetsManager,
+            sound_manager: SoundManager,
+    ) -> None:
         """Конструктор класса.
 
         Создает и показывает текст.
         """
-        super().__init__("menu_bg")
+        super().__init__(
+            window,
+            assets_manager,
+            sound_manager,
+            "menu_bg",
+        )
 
         self.title = TextOutlined(
             config.TITLE,
@@ -71,7 +77,7 @@ class MenuView(BaseView):
         if self.window.is_continue_game_button_visible:
             buttons_actions["продолжить игру"] = self.window.continue_game
 
-        if self.window.sound_manager.volume > 0.0:
+        if self.sound_manager.volume > 0.0:
             buttons_actions["выключить звук"] = partial(
                 setattr, self.window.sound_manager, "volume", 0.0,
             )

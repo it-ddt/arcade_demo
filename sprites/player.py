@@ -3,7 +3,6 @@
 import arcade
 
 from .base_sprite import BaseSprite
-from .text_outlined import TextOutlined
 
 
 class Player(BaseSprite):
@@ -33,8 +32,3 @@ class Player(BaseSprite):
         self.rotation_speed = 100
         self.turn_direction = 0
         self.move_direction = 0
-        self.tag = TextOutlined(
-            "",
-            x,
-            y,
-        )

@@ -76,3 +76,6 @@ class BaseView(arcade.View, ABC):
     def on_update(self, _: float) -> None:
         """Обновляет менеджер звуков."""
         self.sound_manager.update()
+
+    def setup(self) -> None:
+        """Возвращает представление в исходное состояние."""

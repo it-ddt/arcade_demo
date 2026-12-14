@@ -1,15 +1,10 @@
 """Базовый спрайт - родительский для остальных."""
 
-# FIXME: при спавне маркер точки вращения в неверных координатах!
-
-
 import math
 from abc import ABC, abstractmethod
 
 import arcade
 from arcade.math import rotate_point
-
-from .text_outlined import TextOutlined
 
 
 class BaseSprite(arcade.Sprite, ABC):
@@ -52,7 +47,6 @@ class BaseSprite(arcade.Sprite, ABC):
         self.rotation_speed = 100
         self.turn_direction = 0
         self.move_direction = 0
-        self.tag: TextOutlined | None = None
         self.d_angle = 0
         self.d_x = 0
         self.d_y = 0
@@ -78,12 +72,6 @@ class BaseSprite(arcade.Sprite, ABC):
             * delta_time
         )
 
-        if not self.tag:
-            return
-        self.tag.x = self.center_x
-        self.tag.y = self.center_y
-        self.tag.text = f"{round(self.center_x)}, {round(self.center_y)}"
-
     def __str__(self) -> str:
         """Строковое представление."""
         return f"{self.__class__.__name__} в {self.center_x} {self.center_y}"
@@ -99,38 +87,40 @@ class BaseSprite(arcade.Sprite, ABC):
 
     @property
     def center_x(self) -> float:
-        """"""
+        """Геттер X."""
         return arcade.Sprite.center_x.fget(self)
 
     @center_x.setter
     def center_x(self, value: float) -> None:
-        """"""
+        """Здает X, снихронизирует коллайдер и маркер центра вращения."""
         arcade.Sprite.center_x.fset(self, value)
         self._sync_collider()
         self._sync_pivot()
 
     @property
     def center_y(self) -> float:
-        """"""
+        """Геттер Y."""
         return arcade.Sprite.center_y.fget(self)
 
     @center_y.setter
     def center_y(self, value: float) -> None:
-        """"""
+        """Здает Y, снихронизирует коллайдер и маркер центра вращения."""
         arcade.Sprite.center_y.fset(self, value)
         self._sync_collider()
         self._sync_pivot()
 
     @property
     def angle(self) -> float:
+        """Геттер угла."""
         return arcade.Sprite.angle.fget(self)
 
     @angle.setter
     def angle(self, value: float) -> None:
-        if not (hasattr(self, "pivot_offset_x") and hasattr(self, "pivot_offset_y")):
-            arcade.Sprite.angle.fset(self, value)
-            return
+        """Задает угол.
 
+        Позиционирует спрайт через точку вращения,
+        снихронизирует коллайдер и маркер точки вращения.
+        """
         old_angle = self.angle
         pivot_x, pivot_y = self.get_pivot_position()
         arcade.Sprite.angle.fset(self, value)

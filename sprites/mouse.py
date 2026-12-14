@@ -5,7 +5,6 @@ import math
 import arcade
 
 from .base_sprite import BaseSprite
-from .text_outlined import TextOutlined
 
 
 class Mouse(BaseSprite):
@@ -26,11 +25,6 @@ class Mouse(BaseSprite):
         self.motion_speed = 200
         self.rotation_speed = 300
         self.flee_distance = 200
-        self.tag = TextOutlined(
-            "",
-            x,
-            y,
-        )
 
     def move(self, player_x: int, player_y: int) -> None:
         """Бегство или стояние на месте."""

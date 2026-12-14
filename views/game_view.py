@@ -1,7 +1,10 @@
 """Модуль представлений."""
 
+from __future__ import annotations
+
 import math
 import random
+from typing import TYPE_CHECKING
 
 import arcade
 
@@ -17,11 +20,19 @@ from sprites import (
 
 from .base_view import BaseView
 
+if TYPE_CHECKING:
+    from core import AssetsManager, SoundManager, Window
+
 
 class GameView(BaseView):
     """Представление геймплея."""
 
-    def __init__(self) -> None:
+    def __init__(
+            self,
+            window: Window,
+            assets_manager: AssetsManager,
+            sound_manager: SoundManager,
+    ) -> None:
         """Конструктор класса.
 
         Создает спрайтлисты: все (для отрисовки), мыши (для столкновений);
@@ -29,7 +40,12 @@ class GameView(BaseView):
         Подгоняет фон к размеру окна (не оставляет пустых областей).
         """
         arcade.enable_timings()  # Для сбора диагностической информации
-        super().__init__("game_bg")
+        super().__init__(
+            window,
+            assets_manager,
+            sound_manager,
+            "game_bg",
+        )
         self.world_width = self.window.width * config.WORLD_WIDTH
         self.world_height = self.window.height * config.WORLD_HEIGHT
 
@@ -57,7 +73,6 @@ class GameView(BaseView):
             self.textures["player"],
         )
         self.sprites.append(self.player)
-        self.tags.append(self.player.tag)
         self.debug_sprites.append(self.player.collider)
         self.debug_sprites.append(self.player.pivot_marker)
 
@@ -75,6 +90,7 @@ class GameView(BaseView):
         )
         self.text_objects.append(self.score)
 
+        self.camera_player = arcade.Camera2D()
         self.fps_hud = TextOutlined(
             "",
             self.window.width * 0.1,
@@ -136,9 +152,6 @@ class GameView(BaseView):
         self.camera_player.use()
         self.bg_sprites.draw()
         self.sprites.draw()
-        for tag in self.tags:
-            # tag.draw()  # FIXME: просадка FPS!
-            pass
         self.obstacles.draw()
 
         if self.is_debug:
@@ -152,7 +165,6 @@ class GameView(BaseView):
 
     def setup(self) -> None:
         """Возвращает игру в исходное состояние."""
-        self.tags.clear()
         self.sprites.clear()
         self.mice.clear()
         self.debug_sprites.clear()
@@ -163,8 +175,6 @@ class GameView(BaseView):
         self.sprites.append(self.player)
         self.debug_sprites.append(self.player.collider)
         self.debug_sprites.append(self.player.pivot_marker)
-
-        self.tags.append(self.player.tag)
 
         self.mice_caught_counter = 0
         self.score.text = str(self.mice_caught_counter)
@@ -250,7 +260,6 @@ class GameView(BaseView):
         for mouse in mice_caught:
             self.window.sound_manager.play_sound("catch")
             mouse.remove_from_sprite_lists()
-            self.tags.remove(mouse.tag)  # TODO: реализовать удаление из всех списков текстовых объектов
             self.mice_caught_counter += 1
             self.score.text = str(self.mice_caught_counter)
 
@@ -272,8 +281,10 @@ class GameView(BaseView):
                     break
 
     def update_camera(self) -> None:
-        """"""
+        """Камера игрока следует за игрком.
 
+        Камера перестает двигаться, когда игрок пересечет середины крайних экранов.
+        """
         cam_y = self.player.center_y
 
         min_x = self.window.width / 2
@@ -314,6 +325,5 @@ class GameView(BaseView):
         mouse = Mouse(x, y, texture, 0.1)
         self.sprites.append(mouse)
         self.mice.append(mouse)
-        self.tags.append(mouse.tag)
         self.debug_sprites.append(mouse.collider)
         self.debug_sprites.append(mouse.pivot_marker)
