@@ -75,15 +75,17 @@ class MenuView(BaseView):
         buttons_actions = {"новая игра": self.window.start_new_game}
 
         if self.window.is_continue_game_button_visible:
-            buttons_actions["продолжить игру"] = self.window.continue_game
+            buttons_actions["продолжить игру"] = partial(
+                self.window.switch_view, "game",
+            )
 
         if self.sound_manager.volume > 0.0:
             buttons_actions["выключить звук"] = partial(
-                setattr, self.window.sound_manager, "volume", 0.0,
+                setattr, self.sound_manager, "volume", 0.0,
             )
         else:
             buttons_actions["включить звук"] = partial(
-                setattr, self.window.sound_manager, "volume", 1.0,
+                setattr, self.sound_manager, "volume", 1.0,
             )
 
         buttons_actions["выйти"] = arcade.exit

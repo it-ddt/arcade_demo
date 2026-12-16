@@ -27,6 +27,7 @@ class BaseView(arcade.View, ABC):
 
     ) -> None:
         """Создает базовое представление."""
+        self.window = window
         super().__init__(window)
         self.textures = assets_manager.textures
         self.fonts = assets_manager.fonts

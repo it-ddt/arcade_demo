@@ -22,6 +22,7 @@ from .base_view import BaseView
 
 if TYPE_CHECKING:
     from core import AssetsManager, SoundManager, Window
+    from game import Game
 
 
 class GameView(BaseView):
@@ -32,6 +33,7 @@ class GameView(BaseView):
             window: Window,
             assets_manager: AssetsManager,
             sound_manager: SoundManager,
+            game: Game,
     ) -> None:
         """Конструктор класса.
 
@@ -46,19 +48,19 @@ class GameView(BaseView):
             sound_manager,
             "game_bg",
         )
-        self.world_width = self.window.width * config.WORLD_WIDTH
-        self.world_height = self.window.height * config.WORLD_HEIGHT
+
+        self.game = game
 
         # ресайз фона
         bg = self.bg_sprites[0]
         bg.scale = utils.get_scale(
-            self.world_width,
-            self.world_height,
+            self.game.world_width,
+            self.game.world_height,
             bg.texture.width,
             bg.texture.height,
         )
-        bg.center_x = self.world_width / 2
-        bg.center_y = self.world_height / 2
+        bg.center_x = self.game.world_width / 2
+        bg.center_y = self.game.world_height / 2
 
         self.sprites: arcade.SpriteList[BaseSprite] = arcade.SpriteList()
         self.mice: arcade.SpriteList[Mouse] = arcade.SpriteList()
@@ -76,13 +78,8 @@ class GameView(BaseView):
         self.debug_sprites.append(self.player.collider)
         self.debug_sprites.append(self.player.pivot_marker)
 
-        self.mice_spawn_interval = 1  # сек
-        self.mice_spawn_timer = self.mice_spawn_interval
-        self.mice_caught_counter = 0
-        self.mice_max = 1000
-
         self.score = TextOutlined(
-            str(self.mice_caught_counter),
+            str(self.game.mice_caught_counter),
             self.window.width // 2,
             int(self.window.height * 0.9),
             font_size=100,  # TODO: рассчитать от размера окна
@@ -117,34 +114,31 @@ class GameView(BaseView):
 
     def make_world_bounds(self) -> None:
         """Создает 4 стены вокруг мира."""
-        obstacle = Obstacle(
-            self.world_width / 2,
-            self.world_height,
-            self.world_width,
-            self.world_height * 0.1,
-        )  # верхняя
-        self.obstacles.append(obstacle)
-        obstacle = Obstacle(
-            self.world_width / 2,
+        top = Obstacle(
+            self.game.world_width / 2,
+            self.game.world_height,
+            self.game.world_width,
+            self.game.world_height * 0.1,
+        )
+        bottom = Obstacle(
+            self.game.world_width / 2,
             0,
-            self.world_width,
-            self.world_height * 0.1,
-        )  # нижняя
-        self.obstacles.append(obstacle)
-        obstacle = Obstacle(
+            self.game.world_width,
+            self.game.world_height * 0.1,
+        )
+        left = Obstacle(
             0,
-            self.world_height / 2,
-            self.world_height * 0.1,
-            self.world_height,
-        )  # левая
-        self.obstacles.append(obstacle)
-        obstacle = Obstacle(
-            self.world_width,
-            self.world_height / 2,
-            self.world_height * 0.1,
-            self.world_height,
-        )  # правая
-        self.obstacles.append(obstacle)
+            self.game.world_height / 2,
+            self.game.world_height * 0.1,
+            self.game.world_height,
+        )
+        right = Obstacle(
+            self.game.world_width,
+            self.game.world_height / 2,
+            self.game.world_height * 0.1,
+            self.game.world_height,
+        )
+        self.obstacles.extend([top, bottom, left, right])
 
     def on_draw(self) -> None:
         """Сначала рисует все, а потом границы мира."""
@@ -169,16 +163,15 @@ class GameView(BaseView):
         self.mice.clear()
         self.debug_sprites.clear()
 
-        self.player.center_x = self.world_width / 2
-        self.player.center_y = self.world_height / 2
+        self.player.center_x = self.game.world_width / 2
+        self.player.center_y = self.game.world_height / 2
         self.player.angle = 0
         self.sprites.append(self.player)
         self.debug_sprites.append(self.player.collider)
         self.debug_sprites.append(self.player.pivot_marker)
 
-        self.mice_caught_counter = 0
-        self.score.text = str(self.mice_caught_counter)
-        self.mice_spawn_timer = self.mice_spawn_interval
+        self.score.text = str(self.game.mice_caught_counter)
+        self.game.setup()
 
     def on_key_press(self, symbol: int, _: int) -> None:
         """Система ввода: нажатие клавиш."""
@@ -258,10 +251,10 @@ class GameView(BaseView):
             self.mice,
         )
         for mouse in mice_caught:
-            self.window.sound_manager.play_sound("catch")
+            self.sound_manager.play_sound("catch")
             mouse.remove_from_sprite_lists()
-            self.mice_caught_counter += 1
-            self.score.text = str(self.mice_caught_counter)
+            self.game.mice_caught_counter += 1
+            self.score.text = str(self.game.mice_caught_counter)
 
     def rotate_sprites(self) -> None:
         """Поворачивает активные спрайты."""
@@ -289,11 +282,11 @@ class GameView(BaseView):
 
         min_x = self.window.width / 2
         cam_x = self.player.center_x
-        max_x = self.world_width - self.window.width / 2
+        max_x = self.game.world_width - self.window.width / 2
 
         min_y = self.window.height / 2
         cam_y = self.player.center_y
-        max_y = self.world_height - self.window.height / 2
+        max_y = self.game.world_height - self.window.height / 2
 
         cam_x = max(min_x, min(cam_x, max_x))
         cam_y = max(min_y, min(cam_y, max_y))
@@ -305,21 +298,21 @@ class GameView(BaseView):
         Создает спрайт с текстурой в случайных координатах
         (отступ 10% от каждого края).
         """
-        self.mice_spawn_timer += delta_time
-        if self.mice_spawn_timer < self.mice_spawn_interval:
+        self.game.mice_spawn_timer += delta_time
+        if self.game.mice_spawn_timer < self.game.mice_spawn_interval:
             return
 
-        if len(self.mice) >= self.mice_max:
+        if len(self.mice) >= self.game.mice_max:
             return
 
-        self.mice_spawn_timer = 0
-        x = random.randint(
-            int(self.world_width * 0.1),
-            int(self.world_width * 0.9),
+        self.game.mice_spawn_timer = 0
+        x = random.uniform(
+            self.game.world_width * 0.1,
+            self.game.world_width * 0.9,
         )
-        y = random.randint(
-            int(self.world_height * 0.1),
-            int(self.world_height * 0.9),
+        y = random.uniform(
+            self.game.world_height * 0.1,
+            self.game.world_height * 0.9,
         )
         texture = self.textures["mouse"]
         mouse = Mouse(x, y, texture, 0.1)
